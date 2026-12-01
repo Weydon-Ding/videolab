@@ -150,6 +150,9 @@ activemq-data/
 *.sage.py
 
 # Environments
+.claude/
+notes/
+/chapters/
 .env
 .envrc
 .venv

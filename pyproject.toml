@@ -1,0 +1,14 @@
+[project]
+name = "videolab"
+version = "0.1.0"
+description = "个人视频工具与 Skills 集合"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "analysis-video[stt]",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+analysis-video = { git = "https://github.com/Weydon-Ding/analysis-video.git", branch = "main", subdirectory = "packages/core" }
