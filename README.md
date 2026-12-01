@@ -1,7 +1,7 @@
 # videolab
 个人视频实验室：汇集转录、字幕、内容理解、剪辑与生成工具，以及供 AI Agent 使用的 Skills。
 
-视频解析使用 analysis-video，输出转录、图片、时间戳和 HTML 报告。环境初始化与使用见 [AGENTS.md](AGENTS.md)。项目级 Skill 按需放在 `.claude/skills/`，不纳入版本控制。
+视频解析使用 analysis-video，输出转录、图片、时间戳和 HTML 报告。环境初始化与使用见 [AGENTS.md](AGENTS.md)。项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制；analysis-video 的生成副本不提交。
 
 ## 解析报告
 
