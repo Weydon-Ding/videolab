@@ -17,8 +17,13 @@ uv run --locked analysis-video install-skill --dir ./.claude/skills
 
 - 视频解析：使用 analysis-video Skill，在项目根目录执行 `uv run --locked analysis-video ...`。先运行 `agent-guide`、`doctor` 和 `status <视频>`，按 `next.command` 补齐产物；工具自动生成供 Agent 阅读的 `context.md`、JSON、截图和供用户浏览的 `report.html`，不以 `review` 状态为条件。交付时提供 context 和 report 链接。
 - 解析报告：由 analysis-video 随解析和补帧自动刷新；单独重建用 `uv run --locked analysis-video report <视频或解析目录> --run <名称>`，打包原视频加 `--embed-video`。若当前安装版本没有 report 命令，先按维护流程更新 analysis-video。
-
-需要语音识别时使用 `analysis-video[stt]`，保留 Git 来源；GUI 按需安装。
+- 字幕：支持 `.srt`、`.vtt`、`.smi`、`.ass` / `.ssa`，外挂放在视频同目录，文件名以视频名开头即可（如 `lecture.srt`、`lecture.zh.srt`、`lecture.1.ass`）。未传 `--transcript` 时取文件名排序第一的字幕，读不到再回退容器内文本轨；都没有就只分析画面。不做条数、覆盖率、语言排序等判定。
+- 语音转录：先判断视频类型。直播间、口播类用本地 Whisper，转写质量明显好于免费的 `bijian`：`uv run --locked videocaptioner transcribe <视频> --asr whisper-api --language auto -o <视频>.srt`。**一律用 `--language auto`**：不传 language 参数，Whisper 按原音频语言转写。指定 `--language zh` 会让 Whisper 把英文等外语语音夹生翻译成中文（术语半中半英、句意不通）。`whisper_api` 的服务地址、密钥已在 V-C 配置中（`videocaptioner config show` 查看；fork 版已启用服务端 VAD，`vad_filter=true`），不要把内网地址写进本仓库的任何文件。`bijian` 仅中英、走 B 站云端（音频会上传），敏感素材不用它。
+- 转录后必须核对：Whisper 对昵称、网络用语和语速快的脏话容易出错，转写完成后通读一遍，可疑处标出来让用户确认，不要当作事实写进报告。修正后重跑 `subtitles --force` 和 `frames` 使对白重新对齐。
+- 素材类型：影视、写真、舞蹈等短镜头快速切换的素材用 `--video-type dynamic_person`。固定机位的直播、口播、长镜头**不要用**它——AdaptiveDetector 检测不到切换，会只剩 1 帧。这类素材用默认参数，必要时提高 `--anchor-threshold` 减少口型、头部微动产生的冗余帧。
+- 读图顺序：先便宜后昂贵——① 读转录/对白了解内容；② 用 video-contact-sheet Skill 拼一张全片 sheet（1.5k～8k token）看画面；③ 按 sheet 定读帧策略：帧间冗余高（固定机位、静止画面）就只看 sheet 不读单帧；有真差异（转场、姿态序列）就只读重点格对应的 `frames/` 原图；格内文字不可辨（录屏、高密度文本）才回退逐帧读。不要上来就读 context.md 引用的全部图片。
+- 调整检测参数：信号测量结果缓存在分析目录的 `detect_signals.npz` 和 `detect_adaptive.json`，改 `--video-type`、`--*-threshold`、`--dedup-*` 后在**原目录**重跑，只需十余秒。不要复制视频到新目录对比，那会重新解码。
+- 先跑 `analyze` 不加 `--no-subtitles`：该标志会写入 `subtitles_disabled`，之后即使有字幕也不会采用，需要删掉分析目录重来。
 
 ## 维护
 

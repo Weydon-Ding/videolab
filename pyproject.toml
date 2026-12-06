@@ -4,11 +4,24 @@ version = "0.1.0"
 description = "个人视频工具与 Skills 集合"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-    "analysis-video[stt]",
+    "analysis-video",
+    # report.html 使用 av.open(metadata_errors=...)，PyAV 19 移除了该参数。
+    "av<19",
+    # 仅在缺少字幕时用于语音转录，产出 SRT 供 analysis-video 读取。
+    "videocaptioner",
+    # videocaptioner 直接 import httpx 但未声明；openai 3.x 改依赖 httpx2 后不再顺带安装。
+    "httpx",
 ]
 
 [tool.uv]
 package = false
 
+# PyQt5-Qt5 5.15.19 没有 Windows wheel；上游 VideoCaptioner 同样固定此版本。
+override-dependencies = [
+    "PyQt5-Qt5==5.15.2; sys_platform == 'win32'",
+]
+
 [tool.uv.sources]
 analysis-video = { git = "https://github.com/Weydon-Ding/analysis-video.git", branch = "main", subdirectory = "packages/core" }
+# fork 版：whisper-api 支持服务端 VAD（上游 PyPI 尚无此功能）。
+videocaptioner = { git = "https://github.com/Weydon-Ding/VideoCaptioner.git", branch = "master" }
