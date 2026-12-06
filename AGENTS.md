@@ -9,9 +9,12 @@
 ```sh
 uv sync --locked
 uv run --locked analysis-video install-skill --dir ./.claude/skills
+mkdir -p ./.claude/skills/videocaptioner
+curl -fsSL https://raw.githubusercontent.com/Weydon-Ding/VideoCaptioner/master/skills/SKILL.md \
+  -o ./.claude/skills/videocaptioner/SKILL.md
 ```
 
-依赖由 `pyproject.toml` 和 `uv.lock` 管理，环境位于 `.venv`。analysis-video 使用项目声明的 Git 来源；项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制，analysis-video 的生成副本不提交。检查命令返回结果并读取所用的 `SKILL.md`。
+依赖由 `pyproject.toml` 和 `uv.lock` 管理，环境位于 `.venv`。analysis-video 使用项目声明的 Git 来源；项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制。analysis-video 和 videocaptioner 的 Skill 都是生成/下载的副本，不提交（见 `.gitignore`）。检查命令返回结果并读取所用的 `SKILL.md`。
 
 ## 使用
 
@@ -28,7 +31,8 @@ uv run --locked analysis-video install-skill --dir ./.claude/skills
 ## 维护
 
 - 更新 analysis-video：`uv lock --upgrade-package analysis-video`、`uv sync --locked`，再重新生成它的 Skill。
-- 项目级 Skill 直接维护在 `.claude/skills/`；analysis-video Skill 由安装命令生成，不提交。
+- 更新 videocaptioner：`uv lock --upgrade-package videocaptioner`、`uv sync --locked`，再按初始化里的 `curl` 重新下载它的 Skill。
+- 项目级 Skill（video-nfo、video-contact-sheet）直接维护在 `.claude/skills/` 并提交；analysis-video 和 videocaptioner 的 Skill 是副本，忽略不提交。
 - 保留 `pyproject.toml`、`uv.lock`，忽略环境、analysis-video 安装副本、私有笔记和章节产物。
 - 保留原视频和解析材料，如实说明验证范围。
 - 不提交素材、模型、缓存或凭据；复用内容保留许可证。

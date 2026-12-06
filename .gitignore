@@ -151,6 +151,7 @@ activemq-data/
 
 # Environments
 .claude/skills/analysis-video/
+.claude/skills/videocaptioner/
 notes/
 /chapters/
 .env
