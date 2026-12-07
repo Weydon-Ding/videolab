@@ -28,6 +28,10 @@ curl -fsSL https://raw.githubusercontent.com/Weydon-Ding/VideoCaptioner/master/s
 - 调整检测参数：信号测量结果缓存在分析目录的 `detect_signals.npz` 和 `detect_adaptive.json`，改 `--video-type`、`--*-threshold`、`--dedup-*` 后在**原目录**重跑，只需十余秒。不要复制视频到新目录对比，那会重新解码。
 - 先跑 `analyze` 不加 `--no-subtitles`：该标志会写入 `subtitles_disabled`，之后即使有字幕也不会采用，需要删掉分析目录重来。
 
+## 私有配置
+
+服务地址、密钥等本机信息统一放项目根目录的 `.env.local`（已忽略，不提交），字段模板见 `.env.example`。目前没有 Skill 依赖它；接入新服务时沿用同一文件，并把变量名补进 `.env.example` 的注释。不要把这些值写进 `AGENTS.md`、Skill 或其他入库文件。
+
 ## 维护
 
 - 更新 analysis-video：`uv lock --upgrade-package analysis-video`、`uv sync --locked`，再重新生成它的 Skill。

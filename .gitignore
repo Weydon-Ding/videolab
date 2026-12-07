@@ -155,6 +155,7 @@ activemq-data/
 notes/
 /chapters/
 .env
+.env.local
 .envrc
 .venv
 env/
