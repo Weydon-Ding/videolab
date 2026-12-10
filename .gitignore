@@ -154,6 +154,8 @@ activemq-data/
 .claude/skills/videocaptioner/
 notes/
 /chapters/
+/workspace/
+/.agents/
 .env
 .env.local
 .envrc

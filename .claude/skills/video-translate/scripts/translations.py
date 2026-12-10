@@ -8,11 +8,24 @@ import math
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
 
 
 def read_source(directory: Path) -> list[dict]:
-    data = json.loads((directory / "transcript.json").read_text(encoding="utf-8-sig"))
+    legacy = directory / "transcript.json"
+    if legacy.is_file():
+        data = json.loads(legacy.read_text(encoding="utf-8-sig"))
+    else:
+        result = subprocess.run(
+            [sys.executable, "-X", "utf8", "-m", "analysis_video.cli", "subtitles", str(directory), "--segments"],
+            capture_output=True, text=True, encoding="utf-8",
+        )
+        if result.returncode != 0:
+            message = json.loads(result.stdout).get("error", {}).get("message") if result.stdout else result.stderr
+            raise ValueError(message or "无法读取 analysis-video 的已选字幕")
+        data = json.loads(result.stdout)
     if not isinstance(data, dict):
         raise ValueError("转录文件必须是 JSON 对象")
     segments = data.get("segments")
@@ -102,7 +115,7 @@ def main(argv=None) -> int:
     sub = parser.add_subparsers(dest="command", required=True)
     for command in ("prepare", "validate"):
         child = sub.add_parser(command)
-        child.add_argument("directory", type=Path, help="含 transcript.json 的分析目录")
+        child.add_argument("directory", type=Path, help="analysis-video 分析目录")
         child.add_argument("--language", default="zh-CN", help="目标语言，默认 zh-CN")
         if command == "prepare":
             child.add_argument("--force", action="store_true", help="覆盖现有译文并重新生成空草稿")

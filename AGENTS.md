@@ -16,10 +16,31 @@ curl -fsSL https://raw.githubusercontent.com/Weydon-Ding/VideoCaptioner/master/s
 
 依赖由 `pyproject.toml` 和 `uv.lock` 管理，环境位于 `.venv`。analysis-video 使用项目声明的 Git 来源；项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制。analysis-video 和 videocaptioner 的 Skill 都是生成/下载的副本，不提交（见 `.gitignore`）。检查命令返回结果并读取所用的 `SKILL.md`。
 
+## 工作区与交付
+
+videolab 是本地临时加工工作台，不是永久视频库。默认使用项目根目录的 `workspace/`（不入库）；可在 `.env.local` 中设置 `VIDEOLAB_WORKSPACE` 为其他本地磁盘的绝对路径。该变量是 Agent 的目录约定，不是工具自动读取的配置。
+
+```text
+workspace/<视频名>_<源路径短哈希>/
+├── source.json   # 来源与缓存校验记录
+├── input/        # 远端视频及字幕副本
+├── analysis/     # 原生解析目录及检测缓存
+└── output/       # 待核对与交付的成品
+```
+
+- 每个视频一个任务目录：视频名使用不含扩展名的安全文件名，短哈希为规范化源绝对路径（含扩展名）的 UTF-8 SHA-256 前 12 位。Windows 路径统一分隔符和大小写，映射网络盘尽可能解析为 UNC 路径；同一来源复用目录，哈希冲突不得混用。
+- 本地视频直接读取，不复制；SMB/NAS（含映射网络盘）默认先复制到 `input/`，同时复制匹配的外挂字幕，保留原文件名。其他远程素材仅在用户提供且允许获取时先缓存到本地。
+- `source.json` 记录源视频绝对路径、大小、UTC 修改时间、实际输入路径、字幕来源及各自大小和修改时间。复制前检查剩余空间（包括分析生成的 `video.mkv` 和截图）；先写临时文件，核对大小及源文件复制前后状态，成功后再改为正式文件名并记录缓存。源文件和字幕状态未变且本地副本完整才复用；变化时重新获取并重新解析受影响的材料，保留尚未交付的旧成果。来源暂时不可读时不要默认为缓存仍然有效。
+- analysis-video 支持显式 `--out`：首次执行 `uv run --locked analysis-video status <实际输入> --out <任务目录>/analysis`，解析执行 `uv run --locked analysis-video analyze <实际输入> --out <任务目录>/analysis`。后续 split、subtitles、frames、frame、report、status、clean 等均使用同一输入与 `--out`，或直接传已初始化的分析目录（不再传 `--out`）。按 next.command 续作时保留工作区路径。video.mkv、检测信号、截图、context 和默认 HTML 由工具在分析目录内管理，不另行移动。
+- VideoCaptioner 支持 `-o`：新转录写入 `output/<原名>.srt`，用 `--transcript <该字幕>` 交给 analysis-video。笔记、章节、译文和新视频等下游产物按项目约定显式指定位置，不依赖默认 notes/ 或 chapters/。需要供报告读取的章节或译文仍按工具格式放在 analysis/ 内。
+- 成品确认后交付到源视频同目录，使用源视频文件名主体，例如 `<原名>.srt`、`<原名>.notes.md`、`<原名>.notes.html`、`<原名>.chapters.json`、`<原名>.nfo`。NFO 以真实源视频或库中的对应条目为准，不使用缓存路径作为永久来源。不擅自覆盖已有成品；写入章节时另存新视频。
+- 成品不依赖工作区：Markdown 配图一并归档到 `<原名>.notes.images/` 并使用相对路径；HTML 笔记内嵌图片。解析报告默认留在工作区，按需使用 `report -o <目标文件>` 导出，确认播放器引用永久源视频而非临时缓存，或用 `--embed-video` 生成独立文件（注意体积）。
+- 交付前核对文件、内容及引用；远端交付先写目标目录临时文件，完成后核对再改名。交付失败或源目录离线时保留 output/，等待恢复后重试。交付确认后仍不自动清理；仅按用户明确要求清理指定任务目录，绝不删除源视频。
+
 ## 使用
 
-- 视频解析：使用 analysis-video Skill，在项目根目录执行 `uv run --locked analysis-video ...`。先运行 `agent-guide`、`doctor` 和 `status <视频>`，按 `next.command` 补齐产物；工具自动生成供 Agent 阅读的 `context.md`、JSON、截图和供用户浏览的 `report.html`，不以 `review` 状态为条件。交付时提供 context 和 report 链接。
-- 解析报告：由 analysis-video 随解析和补帧自动刷新；单独重建用 `uv run --locked analysis-video report <视频或解析目录> --run <名称>`，打包原视频加 `--embed-video`。若当前安装版本没有 report 命令，先按维护流程更新 analysis-video。
+- 视频解析：使用 analysis-video Skill，在项目根目录执行 `uv run --locked analysis-video ...`。先运行 `agent-guide`、`doctor` 和 `status <实际输入> --out <任务目录>/analysis`，按 `next.command` 补齐产物；工具自动生成供 Agent 阅读的 `context.md`、JSON、截图和供用户浏览的 `report.html`，不以 `review` 状态为条件。提供 context 和 report 链接，并区分临时材料与永久成品。
+- 解析报告：由 analysis-video 随解析和补帧自动刷新；单独重建用 `uv run --locked analysis-video report <视频或解析目录>`，打包原视频加 `--embed-video`。旧版有多个分析单元时才按该版本帮助选择；若当前安装版本没有 report 命令，先按维护流程更新 analysis-video。
 - 字幕：支持 `.srt`、`.vtt`、`.smi`、`.ass` / `.ssa`，外挂放在视频同目录，文件名以视频名开头即可（如 `lecture.srt`、`lecture.zh.srt`、`lecture.1.ass`）。未传 `--transcript` 时取文件名排序第一的字幕，读不到再回退容器内文本轨；都没有就只分析画面。不做条数、覆盖率、语言排序等判定。
 - 语音转录：先判断视频类型。直播间、口播类用本地 Whisper，转写质量明显好于免费的 `bijian`：`uv run --locked videocaptioner transcribe <视频> --asr whisper-api --language auto -o <视频>.srt`。**一律用 `--language auto`**：不传 language 参数，Whisper 按原音频语言转写。指定 `--language zh` 会让 Whisper 把英文等外语语音夹生翻译成中文（术语半中半英、句意不通）。`whisper_api` 的服务地址、密钥已在 V-C 配置中（`videocaptioner config show` 查看；fork 版已启用服务端 VAD，`vad_filter=true`），不要把内网地址写进本仓库的任何文件。`bijian` 仅中英、走 B 站云端（音频会上传），敏感素材不用它。
 - 转录后必须核对：Whisper 对昵称、网络用语和语速快的脏话容易出错，转写完成后通读一遍，可疑处标出来让用户确认，不要当作事实写进报告。修正后重跑 `subtitles --force` 和 `frames` 使对白重新对齐。
@@ -30,7 +51,7 @@ curl -fsSL https://raw.githubusercontent.com/Weydon-Ding/VideoCaptioner/master/s
 
 ## 私有配置
 
-服务地址、密钥等本机信息统一放项目根目录的 `.env.local`（已忽略，不提交），字段模板见 `.env.example`。目前没有 Skill 依赖它；接入新服务时沿用同一文件，并把变量名补进 `.env.example` 的注释。不要把这些值写进 `AGENTS.md`、Skill 或其他入库文件。
+服务地址、密钥、工作区路径等本机信息统一放项目根目录的 `.env.local`（已忽略，不提交），字段模板见 `.env.example`。接入新服务时沿用同一文件，并把变量名补进 `.env.example` 的注释。不要把这些值写进 `AGENTS.md`、Skill 或其他入库文件。
 
 ## 维护
 
