@@ -150,6 +150,7 @@ activemq-data/
 *.sage.py
 
 # Environments
+.claude/settings.local.json
 .claude/skills/analysis-video/
 .claude/skills/videocaptioner/
 notes/
@@ -157,7 +158,6 @@ notes/
 /workspace/
 /.agents/
 .env
-.env.local
 .envrc
 .venv
 env/

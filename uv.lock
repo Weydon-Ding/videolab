@@ -1,5 +1,5 @@
 version = 1
-revision = 3
+revision = 5
 requires-python = "==3.12.*"
 
 [manifest]
@@ -809,8 +809,8 @@ wheels = [
 
 [[package]]
 name = "videocaptioner"
-version = "0.0.0.dev537+gf1e7010fd"
-source = { git = "https://github.com/Weydon-Ding/VideoCaptioner.git?branch=master#f1e7010fd663b8c27e6f93547a52f5378181a7f3" }
+version = "0.0.0.dev538+g6924223ac"
+source = { git = "https://github.com/Weydon-Ding/VideoCaptioner.git?branch=master#6924223ac7628894b15e94c01332e48dfbadcab0" }
 dependencies = [
     { name = "diskcache" },
     { name = "edge-tts" },
