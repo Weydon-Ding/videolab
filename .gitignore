@@ -157,6 +157,7 @@ notes/
 /chapters/
 /workspace/
 /.agents/
+.DS_Store
 .env
 .envrc
 .venv
