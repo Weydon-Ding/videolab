@@ -9,6 +9,10 @@ analysis-video 在解析和补帧后自动生成各 run 的 `report.html`，与 
 
 只重建报告可运行 `uv run --locked analysis-video report <视频或解析目录> --run full`，加 `--embed-video` 可打包原视频。报告模板由 analysis-video 维护。
 
+## 架构决策
+
+影响项目范围或长期维护成本的技术决定记录在 [docs/adr/](docs/adr/README.md)。
+
 ## 参考仓库
 
 | 仓库 | 参考内容与采用情况 |
