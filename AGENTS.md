@@ -39,6 +39,8 @@ workspace/<视频名>_<源路径短哈希>/
 
 ## 使用
 
+- 哔哩哔哩链接：使用 bilibili-download Skill。裸视频链接默认下载视频、封装可用元数据并查看评论；UP 主主页或“想看某个 UP 发的东西”默认只列前 20 项公开视频投稿，支持续页和按主题筛选，选中后再查详情或下载。仅查简介或评论时不下载。底层用 yt-dlp，macOS 缺失时通过 Homebrew 安装。同稿件各分 P 的评论只取一次；下载暂存于 workspace/downloads/，需要分析时再把实际本地视频交给下面的自动解析入口。
+
 - 自动解析（默认）：使用 analysis-video Skill，在项目根目录执行 `uv run --locked python scripts/analyze_video.py <实际输入>`。入口自动预检；有字幕时复用，无字幕且有音轨时按 `split → 转录 → subtitles → frames` 执行，首次只跑一次完整 frames。转录失败或环境不可用时停止，不自动降级为无对白报告；只看画面须显式 `--visual-only`。本地模型缺少运行依赖时可临时用 `uv run --locked --with faster-whisper python scripts/analyze_video.py <实际输入> --offline`。已有任务用 `--task-dir` 续作，校正字幕可传 `--transcript`；检测参数放在 `--` 后。网络视频先缓存，再用 `--source <真实来源>` 保留源路径身份。工具不改源视频；读取返回的 context 并核对自动转录，继续人工分析与交付。
 - 单独预检：只检查环境、不开始解析时执行 `uv run --locked python scripts/transcription_preflight.py <实际输入>`，可一次传入多个视频。按 JSON 中的 `recommendation` 选择字幕或转录路线；配置存在、服务元数据可连通、缓存模型完整、当前环境能离线加载分别判断，不凭本文的配置说明假定可用。预检只读，不上传音频、不安装依赖、不下载模型；`--offline` 跳过服务请求，`--transcript` 可检查指定字幕。本地模型完整但缺少 Python 运行依赖时返回 `prepare_local_runtime`；服务仅做模型列表检查，不代表已验证实际转录。先确定字幕或转录路线，再完成画面与对白对齐。
 - 手动解析：使用 analysis-video Skill，在项目根目录执行 `uv run --locked analysis-video ...`。先运行 `agent-guide`、`doctor` 和 `status <实际输入> --out <任务目录>/analysis`，按 `next.command` 补齐产物；工具自动生成供 Agent 阅读的 `context.md`、JSON、截图和供用户浏览的 `report.html`，不以 `review` 状态为条件。提供 context 和 report 链接，并区分临时材料与永久成品。

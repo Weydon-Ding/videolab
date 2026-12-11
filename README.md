@@ -3,6 +3,10 @@
 
 视频解析使用 analysis-video，输出转录、图片、时间戳和 HTML 报告。环境初始化与使用见 [AGENTS.md](AGENTS.md)。项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制；analysis-video 的生成副本不提交。
 
+## 哔哩哔哩链接
+
+项目 Skill [bilibili-download](.claude/skills/bilibili-download/SKILL.md) 处理直接发来的 B 站链接。视频链接默认下载、封装可用元数据并查看评论；UP 主主页或“想看这个 UP 发了什么”默认只列前 20 项投稿，支持翻页和按主题筛选，选中后再查详情或下载。仅查简介或评论时不下载。底层使用 yt-dlp，macOS 通过 Homebrew 安装；支持分 P、Cookie 文件复用及评论去重、分页读取。
+
 ## 自动解析
 
 默认入口自动串联预检、分离、必要的转录和一次画面对齐：
