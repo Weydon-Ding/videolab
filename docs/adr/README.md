@@ -7,4 +7,5 @@
 ## 索引
 
 - [ADR-0001：知识类视频暂不接入音源分离](0001-audio-source-separation-for-knowledge-video-analysis.md) — Deferred
+- [ADR-0002：在 videolab 调度转录与画面对齐](0002-transcription-before-frame-alignment.md) — Accepted
 
