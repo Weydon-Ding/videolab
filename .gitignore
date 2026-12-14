@@ -150,6 +150,9 @@ activemq-data/
 *.sage.py
 
 # Environments
+/node_modules/
+/.claude/skills/opencli-usage
+/.claude/skills/opencli-browser
 .claude/settings.local.json
 .claude/skills/analysis-video/
 .claude/skills/videocaptioner/

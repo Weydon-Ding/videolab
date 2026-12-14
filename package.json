@@ -1,0 +1,12 @@
+{
+  "name": "videolab",
+  "private": true,
+  "scripts": {
+    "postinstall": "node scripts/link-opencli-skills.mjs",
+    "setup:opencli": "npm update @jackwener/opencli --include=dev --prefer-online && node scripts/link-opencli-skills.mjs",
+    "opencli": "node node_modules/@jackwener/opencli/dist/src/main.js"
+  },
+  "devDependencies": {
+    "@jackwener/opencli": "latest"
+  }
+}

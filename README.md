@@ -1,11 +1,18 @@
 # videolab
 个人视频实验室：汇集转录、字幕、内容理解、剪辑与生成工具，以及供 AI Agent 使用的 Skills。
 
-视频解析使用 analysis-video，输出转录、图片、时间戳和 HTML 报告。环境初始化与使用见 [AGENTS.md](AGENTS.md)。项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制；analysis-video 的生成副本不提交。
+视频解析使用 analysis-video，输出转录、图片、时间戳和 HTML 报告。环境初始化与使用见 [AGENTS.md](AGENTS.md)。项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制；第三方 Skill 副本及链接不提交。
 
-## 哔哩哔哩链接
+## 哔哩哔哩调研
 
-项目 Skill [bilibili-download](.claude/skills/bilibili-download/SKILL.md) 处理直接发来的 B 站链接。视频链接默认下载、封装可用元数据并查看评论；UP 主主页或“想看这个 UP 发了什么”默认只列前 20 项投稿，支持翻页和按主题筛选，选中后再查详情或下载。仅查简介或评论时不下载。底层使用 yt-dlp，macOS 通过 Homebrew 安装；支持分 P、Cookie 文件复用及评论去重、分页读取。
+按 [初始化说明](AGENTS.md#初始化) 配置浏览器扩展，在仓库根目录执行 `npm run setup:opencli`。OpenCLI 和两个官方使用类 Skill 仅安装到项目。只处理本地视频可跳过。
+
+```sh
+npm run -s opencli -- doctor
+npm run -s opencli -- bilibili search "AI 游戏特效" --limit 5
+```
+
+搜索、UP 主投稿、简介和评论默认只读。直接发送视频链接则按 [B 站项目约定](AGENTS.md#哔哩哔哩) 获取视频并查看评论。下载可能需要额外的本机媒体工具，以 OpenCLI 提示为准。
 
 ## 自动解析
 
