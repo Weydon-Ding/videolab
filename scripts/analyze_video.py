@@ -181,6 +181,38 @@ def transcribe(video: Path, target: Path, route: dict, args) -> None:
                             hint="检查本地模型与运行环境后重试；已完成的 split 会复用") from None
 
 
+def render_markdown(subtitle: Path, target: Path) -> dict:
+    """Render the selected subtitle with VC's deterministic Markdown formatter."""
+    temp = target.with_name(f".{target.stem}.{uuid.uuid4().hex}.md")
+    command = [sys.executable, "-m", "videocaptioner.cli.main", "subtitle", str(subtitle),
+               "--format", "md", "--no-optimize", "--no-split", "--no-translate",
+               "--quiet", "-o", str(temp)]
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8",
+                                env=os.environ | {"PYTHONUTF8": "1"})
+        if result.returncode or not temp.is_file():
+            raise PipelineError("markdown_failed",
+                                f"VideoCaptioner Markdown 转换失败（退出码 {result.returncode}）",
+                                hint="检查字幕格式或单独运行 videocaptioner subtitle 重试")
+        os.replace(temp, target)
+        return signature(target, digest=True)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def markdown_info(path: Path, source: dict) -> dict:
+    return {"path": str(path), "source": source,
+            "output": signature(path, digest=True)}
+
+
+def write_segments_srt(segments: list[dict], target: Path) -> None:
+    with target.open("w", encoding="utf-8") as handle:
+        for index, segment in enumerate(segments, 1):
+            handle.write(f"{index}\n{stamp(float(segment['start']))} --> {stamp(float(segment['end']))}\n")
+            handle.write(str(segment.get("text", "")))
+            handle.write("\n\n")
+
+
 def check_unchanged(source: Path, video: Path, source_fp: dict, input_fp: dict) -> None:
     if signature(source) != source_fp or signature(video) != input_fp:
         raise PipelineError("source_changed", "源文件或实际输入在处理期间发生变化，已停止，旧成果保留",
@@ -291,6 +323,47 @@ def run_pipeline(args) -> dict:
         expect_subtitles = bool(transcript and not no_speech) or info["subtitles"]["status"] == "available"
         if not args.visual_only and expect_subtitles and subtitle_source["kind"] == "none" and not no_speech:
             raise PipelineError("subtitle_selection_changed", "AV 未能采用预检选中的字幕，已停止，尚未运行 frames")
+        markdown = None
+        markdown_reused = False
+        if not args.visual_only and expect_subtitles and not no_speech:
+            markdown_source = subtitle_source.get("path") or (str(transcript) if transcript else None)
+            if not markdown_source or not Path(markdown_source).is_file():
+                raise PipelineError("markdown_source_missing", "已选字幕没有可供 VideoCaptioner 转换的文件")
+            markdown_source_path = Path(markdown_source)
+            markdown_target = task / "output" / (source.stem + ".md")
+            source_fingerprint = signature(markdown_source_path, digest=True)
+            saved_markdown = record.get("markdown")
+            needs_markdown = True
+            if markdown_target.exists():
+                current_output = signature(markdown_target, digest=True)
+                if not isinstance(saved_markdown, dict):
+                    raise PipelineError("output_exists", "已有未登记或已被修改的同名 Markdown，未覆盖",
+                                        hint="确认内容后移走该文件，或使用新的任务目录")
+                if saved_markdown.get("output") != current_output:
+                    raise PipelineError("output_exists", "已有已修改的同名 Markdown，未覆盖",
+                                        hint="确认内容后移走该文件，或使用新的任务目录")
+                if saved_markdown.get("source") == source_fingerprint:
+                    markdown = saved_markdown
+                    markdown_reused = True
+                    needs_markdown = False
+            if needs_markdown:
+                conversion_source = markdown_source_path
+                temporary_source = None
+                if subtitle_source.get("format") in ("ass", "ssa"):
+                    # AV has already removed ASS drawing spans and selected the real dialogue.
+                    # Feed those cleaned cues to VC as SRT so drawing coordinates cannot leak into Markdown.
+                    temporary_source = analysis / "cache" / f".markdown-source-{uuid.uuid4().hex}.srt"
+                    temporary_source.parent.mkdir(parents=True, exist_ok=True)
+                    write_segments_srt(selected.get("segments", []), temporary_source)
+                    conversion_source = temporary_source
+                try:
+                    render_markdown(conversion_source, markdown_target)
+                finally:
+                    if temporary_source is not None:
+                        temporary_source.unlink(missing_ok=True)
+                markdown = markdown_info(markdown_target, source_fingerprint)
+            record["markdown"] = markdown
+            atomic_json(record_path, record)
         request = {"input": input_fp, "subtitle_source": subtitle_source,
                    "frame_options": args.frame_options, "frame_dependencies": frame_dependencies}
         # Use the stable source identity, not advisory notes / cue counts from AV's stage response.
@@ -322,7 +395,10 @@ def run_pipeline(args) -> dict:
                 "transcription": {"performed": needs_asr, "route": route["route"],
                                   "subtitle_source": request["subtitle_source"]},
                 "frames": {"reused": bool(reusable), "executions": 0 if reusable else 1},
-                "artifacts": {"context": str(analysis / "context.md"), "report": str(analysis / "report.html")},
+                "artifacts": {"context": str(analysis / "context.md"),
+                               "report": str(analysis / "report.html"),
+                               **({"markdown": markdown["path"], "markdown_reused": markdown_reused}
+                                  if markdown else {})},
                 "next": next_step}
 
 

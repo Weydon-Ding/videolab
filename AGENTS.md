@@ -41,8 +41,8 @@ workspace/<视频名>_<源路径短哈希>/
 - 本地视频直接读取，不复制；SMB/NAS（含映射网络盘）默认先复制到 `input/`，同时复制匹配的外挂字幕，保留原文件名。其他远程素材仅在用户提供且允许获取时先缓存到本地。
 - `source.json` 记录源视频绝对路径、大小、UTC 修改时间、实际输入路径、字幕来源及各自大小和修改时间。复制前检查剩余空间（包括分析生成的 `video.mkv` 和截图）；先写临时文件，核对大小及源文件复制前后状态，成功后再改为正式文件名并记录缓存。源文件和字幕状态未变且本地副本完整才复用；变化时重新获取并重新解析受影响的材料，保留尚未交付的旧成果。来源暂时不可读时不要默认为缓存仍然有效。
 - analysis-video 支持显式 `--out`：首次执行 `uv run --locked analysis-video status <实际输入> --out <任务目录>/analysis`，解析执行 `uv run --locked analysis-video analyze <实际输入> --out <任务目录>/analysis`。后续 split、subtitles、frames、frame、report、status、clean 等均使用同一输入与 `--out`，或直接传已初始化的分析目录（不再传 `--out`）。按 next.command 续作时保留工作区路径。video.mkv、检测信号、截图、context 和默认 HTML 由工具在分析目录内管理，不另行移动。
-- VideoCaptioner 支持 `-o`：新转录写入 `output/<原名>.srt`，用 `--transcript <该字幕>` 交给 analysis-video。笔记、章节、译文和新视频等下游产物按项目约定显式指定位置，不依赖默认 notes/ 或 chapters/。需要供报告读取的章节或译文仍按工具格式放在 analysis/ 内。
-- 成品确认后交付到源视频同目录，使用源视频文件名主体，例如 `<原名>.srt`、`<原名>.notes.md`、`<原名>.notes.html`、`<原名>.chapters.json`、`<原名>.nfo`。NFO 以真实源视频或库中的对应条目为准，不使用缓存路径作为永久来源。不擅自覆盖已有成品；写入章节时另存新视频。
+- VideoCaptioner 支持 `-o`：新转录写入 `output/<原名>.srt`，并固定用 `subtitle --format md --no-optimize --no-split --no-translate` 从最终选定字幕生成 `output/<原名>.md`；两者都交给 analysis-video 或下游笔记流程复用。已有外挂、内嵌字幕和校正后的字幕也生成同名 Markdown，字幕未变化时复用缓存，字幕变化时只重生成 Markdown。笔记、章节、译文和新视频等其他下游产物按项目约定显式指定位置，不依赖默认 notes/ 或 chapters/。需要供报告读取的章节或译文仍按工具格式放在 analysis/ 内。
+- 成品确认后交付到源视频同目录，使用源视频文件名主体，例如 `<原名>.srt`、`<原名>.md`、`<原名>.notes.md`、`<原名>.notes.html`、`<原名>.chapters.json`、`<原名>.nfo`。其中 `<原名>.md` 是 VC 的程序化字幕 Markdown；`<原名>.notes.md` 才是结合画面整理后的正式笔记。NFO 以真实源视频或库中的对应条目为准，不使用缓存路径作为永久来源。不擅自覆盖已有成品；写入章节时另存新视频。
 - 成品不依赖工作区：Markdown 配图一并归档到 `<原名>.notes.images/` 并使用相对路径；HTML 笔记内嵌图片。解析报告默认留在工作区，按需使用 `report -o <目标文件>` 导出，确认播放器引用永久源视频而非临时缓存，或用 `--embed-video` 生成独立文件（注意体积）。
 - 交付前核对文件、内容及引用；远端交付先写目标目录临时文件，完成后核对再改名。交付失败或源目录离线时保留 output/，等待恢复后重试。交付确认后仍不自动清理；仅按用户明确要求清理指定任务目录，绝不删除源视频。
 

@@ -1,7 +1,13 @@
 # videolab
 个人视频实验室：汇集转录、字幕、内容理解、剪辑与生成工具，以及供 AI Agent 使用的 Skills。
 
-视频解析使用 analysis-video，输出转录、图片、时间戳和 HTML 报告。环境初始化与使用见 [AGENTS.md](AGENTS.md)。项目维护的 Skill 放在 `.claude/skills/` 并纳入版本控制；第三方 Skill 副本及链接不提交。
+## 架构分工
+
+- **videolab（主控）**：把用户需求拆成任务，调度工具，管理工作区、缓存复用和成品交付。
+- **analysis-video（AV）**：负责视频分析，包括提取已有字幕、检测画面变化、取帧、对白对齐和生成分析报告。
+- **VideoCaptioner（VC）**：封装语音转录和字幕处理，负责将语音转成字幕，以及将字幕导出为 SRT、Markdown 等格式。
+
+详见[架构决策](docs/adr/0003-tool-responsibilities.md)。环境初始化与使用见 [AGENTS.md](AGENTS.md)。只提交项目自行维护的 Skill；AV、VC 和 OpenCLI 的官方 Skill 及其链接由环境初始化生成，不提交。
 
 ## 哔哩哔哩调研
 
