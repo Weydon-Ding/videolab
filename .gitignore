@@ -159,6 +159,7 @@ activemq-data/
 notes/
 /chapters/
 /workspace/
+*.analysis/
 /.agents/
 .DS_Store
 .env

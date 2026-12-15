@@ -23,7 +23,7 @@ class PipelineTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         self.video = self.root / "lecture.mp4"
-        self.task = self.root / "task"
+        self.analysis = self.root / "lecture.analysis"
         subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=size=64x64:rate=2",
                         "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=16000", "-t", "1",
                         "-c:v", "mpeg4", "-c:a", "aac", str(self.video)], check=True, capture_output=True)
@@ -33,7 +33,7 @@ class PipelineTests(unittest.TestCase):
         self.srt = "1\n00:00:00,000 --> 00:00:00,900\nTest original phrase\n"
 
     def args(self, *extra):
-        args = pipeline.parser().parse_args([str(self.video), "--task-dir", str(self.task), "--offline", *extra])
+        args = pipeline.parser().parse_args([str(self.video), "--offline", *extra])
         args.frame_options = []
         return args
 
@@ -57,11 +57,14 @@ class PipelineTests(unittest.TestCase):
     def test_split_then_transcribe_then_one_real_frames_pass_and_retry_reuses_results(self):
         before = pipeline.signature(self.video)
         result = self.execute()
+        self.assertEqual(result["analysis"], str(self.analysis))
+        self.assertEqual({path.name for path in self.root.iterdir()},
+                         {"lecture.mp4", "lecture.analysis", "lecture.srt", "lecture.md"})
         self.assertEqual(self.events, ["split", "transcribe", "subtitles", "status", "frames"])
         self.assertEqual(result["frames"]["executions"], 1)
         self.assertFalse(result["artifacts"]["markdown_reused"])
         self.assertTrue(Path(result["artifacts"]["markdown"]).is_file())
-        frame_data = json.loads((self.task / "analysis/frames.json").read_text(encoding="utf-8"))
+        frame_data = json.loads((self.analysis / "frames.json").read_text(encoding="utf-8"))
         self.assertTrue(any(row["status"] == "accepted" for row in frame_data["records"]))
         context = Path(result["artifacts"]["context"])
         self.assertIn("Test original phrase", context.read_text(encoding="utf-8"))
@@ -82,7 +85,7 @@ class PipelineTests(unittest.TestCase):
         with self.assertRaises(pipeline.PipelineError):
             self.execute(transcribe=fail)
         self.assertEqual(self.events, ["split", "transcribe"])
-        self.assertFalse((self.task / "analysis/context.md").exists())
+        self.assertFalse((self.analysis / "context.md").exists())
         self.events.clear()
         self.execute()
         self.assertEqual(self.split_reused, [False, True])
@@ -90,15 +93,15 @@ class PipelineTests(unittest.TestCase):
 
     def test_corrected_generated_subtitle_realigns_once_without_transcription(self):
         self.execute()
-        self.assertIn("Test original phrase.", (self.task / "output/lecture.md").read_text(encoding="utf-8"))
-        target = self.task / "output/lecture.srt"
+        self.assertIn("Test original phrase.", (self.root / "lecture.md").read_text(encoding="utf-8"))
+        target = self.root / "lecture.srt"
         target.write_text(self.srt.replace("original", "corrected"), encoding="utf-8")
         self.events.clear()
         self.execute()
         self.assertNotIn("transcribe", self.events)
         self.assertEqual(self.events.count("frames"), 1)
-        self.assertIn("Test corrected phrase", (self.task / "analysis/context.md").read_text(encoding="utf-8"))
-        self.assertIn("Test corrected phrase.", (self.task / "output/lecture.md").read_text(encoding="utf-8"))
+        self.assertIn("Test corrected phrase", (self.analysis / "context.md").read_text(encoding="utf-8"))
+        self.assertIn("Test corrected phrase.", (self.root / "lecture.md").read_text(encoding="utf-8"))
 
     def test_existing_subtitles_never_require_asr_environment(self):
         self.video.with_suffix(".srt").write_text(self.srt, encoding="utf-8")
@@ -145,7 +148,7 @@ class PipelineTests(unittest.TestCase):
             extracted = Path(selected["path"])
             self.assertEqual(selected["sha256"], hashlib.sha256(extracted.read_bytes()).hexdigest())
             self.assertIn("Test original phrase", extracted.read_text(encoding="utf-8"))
-            analysis = self.task / "analysis"
+            analysis = embedded.with_suffix(".analysis")
             for name in ("context.md", "report.html"):
                 self.assertIn("Test original phrase", (analysis / name).read_text(encoding="utf-8"))
             records = json.loads((analysis / "frames.json").read_text(encoding="utf-8"))["records"]
@@ -156,8 +159,8 @@ class PipelineTests(unittest.TestCase):
             for name in ("cache/video.mkv", "cache/detect_signals.npz", "cache/detect_adaptive.json"):
                 self.assertIn(name, before)
                 self.assertGreater(before[name][1], 0)
-            self.assertEqual([path.name for path in (self.task / "output").iterdir()], ["embedded.md"])
-            self.assertIn("Test original phrase.", (self.task / "output/embedded.md").read_text(encoding="utf-8"))
+            self.assertEqual([path.name for path in self.root.glob("*.md")], ["embedded.md"])
+            self.assertIn("Test original phrase.", (self.root / "embedded.md").read_text(encoding="utf-8"))
 
             self.events.clear()
             second = pipeline.run_pipeline(self.args())
@@ -166,7 +169,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(second["transcription"], first["transcription"])
             self.assertEqual(self.split_reused, [False, True])
             self.assertEqual(snapshot(analysis), before)
-            self.assertEqual([path.name for path in (self.task / "output").iterdir()], ["embedded.md"])
+            self.assertEqual([path.name for path in self.root.glob("*.md")], ["embedded.md"])
             select_asr.assert_not_called()
             transcribe.assert_not_called()
         source_after = snapshot(self.root)
@@ -174,8 +177,7 @@ class PipelineTests(unittest.TestCase):
             self.assertEqual(source_after[name], fingerprint)
 
     def test_existing_unowned_output_is_not_overwritten(self):
-        target = self.task / "output/lecture.srt"
-        target.parent.mkdir(parents=True)
+        target = self.root / "lecture.srt"
         target.write_text("keep this file", encoding="utf-8")
         with self.assertRaises(pipeline.PipelineError) as raised:
             self.execute()
@@ -183,6 +185,10 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(target.read_text(encoding="utf-8"), "keep this file")
         self.assertNotIn("frames", self.events)
         self.assertNotIn("transcribe", self.events)
+
+    def test_occupied_directory_uses_extension(self):
+        self.analysis.mkdir()
+        self.assertEqual(pipeline.analysis_directory(self.video), self.root / "lecture.mp4.analysis")
 
     def test_same_size_source_change_refuses_to_reuse_cached_transcript(self):
         self.execute()
@@ -210,7 +216,7 @@ class PipelineTests(unittest.TestCase):
         with patch.object(pipeline, "select_asr", side_effect=pipeline.PipelineError("asr_unavailable", "test")):
             with self.assertRaises(pipeline.PipelineError):
                 pipeline.run_pipeline(self.args())
-        self.assertFalse((self.task / "analysis/context.md").exists())
+        self.assertFalse((self.analysis / "context.md").exists())
 
 
 class TranscribeTests(unittest.TestCase):

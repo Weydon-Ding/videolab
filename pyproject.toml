@@ -5,6 +5,8 @@ description = "个人视频工具与 Skills 集合"
 requires-python = ">=3.12,<3.13"
 dependencies = [
     "analysis-video",
+    "markdown-it-py",
+    "pillow",
     # report.html 使用 av.open(metadata_errors=...)，PyAV 19 移除了该参数。
     "av<19",
     # 仅在缺少字幕时用于语音转录，产出 SRT 供 analysis-video 读取。

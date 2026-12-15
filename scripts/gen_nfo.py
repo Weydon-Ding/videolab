@@ -1,7 +1,7 @@
 """Generate Kodi/Jellyfin style NFO files for local videos.
 
 Usage:
-  python gen_nfo.py <video-or-directory> [--recursive] [--force]
+  uv run --locked python scripts/gen_nfo.py <video-or-directory> [--recursive] [--force]
 
 Field sources are fully programmatic: filename, file mtime, ffprobe and a
 sha256 content hash. Empty placeholder elements are kept (not omitted) to

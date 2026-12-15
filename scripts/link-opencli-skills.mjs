@@ -1,10 +1,11 @@
 import { accessSync, mkdirSync, realpathSync, symlinkSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 
-for (const name of ['opencli-usage', 'opencli-browser']) {
-  const source = resolve('node_modules/@jackwener/opencli/skills', name);
+for (const name of ['opencli-usage', 'opencli-browser', 'video-research']) {
+  const local = name === 'video-research';
+  const source = resolve(local ? '.claude/skills' : 'node_modules/@jackwener/opencli/skills', name);
   accessSync(join(source, 'SKILL.md'));
-  for (const root of ['.claude/skills', '.agents/skills']) {
+  for (const root of local ? ['.agents/skills'] : ['.claude/skills', '.agents/skills']) {
     mkdirSync(root, { recursive: true });
     const target = join(root, name);
     try {
