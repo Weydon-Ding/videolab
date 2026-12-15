@@ -5,7 +5,7 @@
 
 - **videolab（主控）**：把用户需求拆成任务，调度工具，管理工作区、缓存复用和成品交付。
 - **analysis-video（AV）**：负责视频分析，包括提取已有字幕、检测画面变化、取帧、对白对齐和生成分析报告。
-- **VideoCaptioner（VC）**：封装语音转录和字幕处理，负责将语音转成字幕，以及将字幕导出为 SRT、Markdown 等格式。
+- **VideoCaptioner（VC）**：封装语音转录和字幕处理，负责将语音转成字幕，以及将字幕导出为 SRT、Markdown 等格式。 默认保留原语言字幕；外语视频可直接根据原文整理中文笔记和调研报告，无需逐句翻译。
 
 详见[架构决策](docs/adr/0003-tool-responsibilities.md)。环境初始化与使用见 [AGENTS.md](AGENTS.md)。只提交项目自行维护的 Skill；AV、VC 和 OpenCLI 的官方 Skill 及其链接由环境初始化生成，不提交。
 
